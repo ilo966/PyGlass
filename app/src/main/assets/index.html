@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#edf0f5">
+<title>PyGlass IDE</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar glass">
+  <div class="brand"><div class="brand-mark">Py</div><div><strong>PyGlass</strong><small>Python Studio</small></div></div>
+  <div class="file-pill"><span class="dot"></span><span id="filename">main.py</span></div>
+  <div class="top-actions"><button class="icon-btn" onclick="newFile()">＋</button><button class="icon-btn" onclick="saveCurrent()">↧</button><button class="run-btn" id="runBtn" onclick="runCode()">▶ <span>Run</span></button></div>
+</header>
+<main class="workspace">
+<aside class="rail glass"><button class="rail-btn active">⌘</button><button class="rail-btn" onclick="toggleFiles()">▤</button><div class="rail-spacer"></div><div class="python-badge">3</div></aside>
+<section class="editor-card glass">
+<div class="panel-head"><div class="panel-title"><span class="tiny-python">Py</span> EDITOR <span class="muted">/</span> <span id="tabname">main.py</span></div><div class="panel-meta">PYTHON 3.11</div></div>
+<div class="editor-wrap"><div class="line-numbers" id="lineNumbers">1</div><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Python code editor"># Welcome to PyGlass
+name = "World"
+
+def greet(person):
+    message = f"Hello, {person}!"
+    print(message)
+
+greet(name)
+print("Ready to build something ✨")</textarea></div>
+<div class="editor-foot"><span><i class="status-dot"></i> Ready</span><span id="cursorInfo">Ln 1, Col 1</span><span>UTF-8</span></div>
+</section>
+<section class="right-column">
+<div class="terminal-card glass"><div class="panel-head"><div class="panel-title"><span class="terminal-icon">›_</span> OUTPUT</div><button class="text-btn" onclick="clearOutput()">Clear</button></div><div id="output" class="output"><div class="welcome-output">Your program output will appear here.<br><span>Press Run to execute your Python code.</span></div></div><div class="terminal-foot"><span><i class="status-dot"></i> Local Python runtime</span><span id="runStatus">Idle</span></div></div>
+<div class="quick-card glass"><div><span class="quick-icon">✦</span><strong>Made for making</strong></div><p>A calm, focused space for your next Python idea.</p></div>
+</section>
+</main>
+<div id="fileDrawer" class="drawer glass hidden"><div class="drawer-head"><strong>Python files</strong><button class="text-btn" onclick="toggleFiles()">Close</button></div><div id="fileList" class="file-list">Your saved files will appear here.</div></div>
+<div class="bottom-note">PYGLASS <span>•</span> BUILT FOR CREATORS</div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
