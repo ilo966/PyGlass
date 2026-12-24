@@ -13,6 +13,7 @@ export class PyGlassRelay {
       if (typeof tokenHash !== "string" || tokenHash.length !== 64) {
         return Response.json({ error: "Invalid token hash" }, { status: 400 });
       }
+      if (await this.ctx.storage.get("tokenHash")) { return Response.json({ error: "Session is already registered" }, { status: 409 }); }
       await this.ctx.storage.put("tokenHash", tokenHash);
       return Response.json({ ok: true });
     }
@@ -32,7 +33,8 @@ export class PyGlassRelay {
     }
 
     if (url.pathname === "/mcp" && request.method === "POST") {
-      const phone = this.ctx.getWebSockets()[0] || this.phone;\n      if (!phone) return Response.json({ error: "PyGlass phone is offline" }, { status: 503 });
+      const phone = this.ctx.getWebSockets()[0] || this.phone;
+      if (!phone) return Response.json({ error: "PyGlass phone is offline" }, { status: 503 });
       const body = await request.text();
       const id = crypto.randomUUID();
       const result = new Promise((resolve) => {
