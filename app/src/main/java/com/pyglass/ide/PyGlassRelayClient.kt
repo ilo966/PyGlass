@@ -75,7 +75,7 @@ class PyGlassRelayClient(
                 .put("contentType", "application/json")
                 .put("body", if (request.has("id")) response.toString() else "").toString())
         } catch (e: Exception) {
-            // A malformed relay message is ignored; no local code is executed.
+            // Ignore malformed relay messages; never execute arbitrary code.
         }
     }
 
@@ -112,7 +112,7 @@ class PyGlassRelayClient(
         stopped = true
         val activeToken = token
         val activeSession = sessionId
-        val base = baseUrl.trim().trimEnd("/")
+        val base = baseUrl.trim().trimEnd('/')
         if (activeToken.isNotBlank() && activeSession.isNotBlank() && base.startsWith("https://")) {
             val revoke = Request.Builder().url("$base/mcp/$activeSession")
                 .header("Authorization", "Bearer $activeToken").delete().build()
