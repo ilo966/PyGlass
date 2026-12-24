@@ -6,7 +6,8 @@ import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
-import android.webkit.WebViewClient\nimport fi.iki.elonen.NanoHTTPD
+import android.webkit.WebViewClient
+import fi.iki.elonen.NanoHTTPD
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import org.json.JSONArray
