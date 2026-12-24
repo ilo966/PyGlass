@@ -90,55 +90,103 @@ function toggleFiles() {
 updateLines();
 
 let hostRunning = false;
-function startMcpHost() {
-  const url = document.getElementById('relayUrl').value.trim().replace(/\\/$/, '');
-  if (!url || !url.startsWith('https://')) {
-    document.getElementById('mcpStatus').textContent = 'Enter your HTTPS Cloudflare Worker URL first.';
+let requireMcpToken = true;
+let statusToolAllowed = true;
+function showMcpTab(name, button) {
+  document.querySelectorAll('.mcp-tab-page').forEach(el => el.classList.add('hidden'));
+  document.getElementById('mcp-' + name).classList.remove('hidden');
+  document.querySelectorAll('.mcp-tab').forEach(el => el.classList.remove('active'));
+  if (button) button.classList.add('active');
+  if (name === 'activity') refreshMcpActivity();
+}
+function toggleMcpServer() {
+  if (hostRunning) PyGlass.stopMcpServer();
+  else {
+    document.getElementById('mcpStatus').textContent = 'Starting embedded server…';
+    PyGlass.startMcpServer();
+  }
+}
+function stopMcpServerUi() { PyGlass.stopMcpServer(); }
+function toggleRequireToken() {
+  requireMcpToken = !requireMcpToken;
+  document.getElementById('tokenToggle').classList.toggle('on', requireMcpToken);
+  PyGlass.setMcpRequireToken(requireMcpToken);
+}
+function toggleStatusTool() {
+  statusToolAllowed = !statusToolAllowed;
+  document.getElementById('statusToolToggle').classList.toggle('on', statusToolAllowed);
+  PyGlass.setMcpStatusTool(statusToolAllowed);
+}
+function rotateMcpToken() {
+  if (!hostRunning) {
+    document.getElementById('mcpStatus').textContent = 'Start the server before rotating its token.';
     return;
   }
-  document.getElementById('mcpStatus').textContent = 'Registering secure session and connecting…';
-  document.getElementById('hostBadge').textContent = 'CONNECTING';
-  document.getElementById('mcpCredentials').classList.add('hidden');
-  PyGlass.startMcpHost(url);
+  PyGlass.rotateMcpToken();
+  document.getElementById('mcpStatus').textContent = 'Token rotated. Update your MCP client credentials.';
 }
-function stopMcpHost() {
-  PyGlass.stopMcpHost();
-  hostRunning = false;
-  document.getElementById('hostBadge').textContent = 'OFFLINE';
-  document.getElementById('mcpStatus').textContent = 'Server stopped. This session is no longer available.';
-  document.getElementById('mcpCredentials').classList.add('hidden');
-}
-window.onMcpHostState = (state, endpoint, detail) => {
+window.onLocalMcpToken = token => {
+  document.getElementById('mcpAccessToken').value = token;
+  document.getElementById('mcpAccessToken').type = 'password';
+};
+window.onLocalMcpState = (state, endpoint, token, detail) => {
   const badge = document.getElementById('hostBadge');
-  const status = document.getElementById('mcpStatus');
-  if (state === 'connected') {
+  const toggle = document.getElementById('serverToggle');
+  if (state === 'online') {
     hostRunning = true;
     badge.textContent = 'ONLINE';
-    status.textContent = 'PyGlass is hosting an MCP endpoint. Keep this app open.';
-    document.getElementById('mcpEndpoint').value = endpoint || '';
-    document.getElementById('mcpAccessToken').value = detail || '';
-    document.getElementById('mcpCredentials').classList.remove('hidden');
-  } else if (state === 'connecting') {
-    badge.textContent = 'CONNECTING';
-    status.textContent = 'Connecting to Cloudflare relay…';
+    toggle.classList.add('on');
+    document.getElementById('mcpEndpoint').value = endpoint;
+    document.getElementById('connectEndpoint').value = endpoint;
+    document.getElementById('mcpAccessToken').value = token;
+    document.getElementById('mcpStatus').textContent = 'PyGlass local MCP server is running.';
   } else if (state === 'error') {
+    hostRunning = false;
     badge.textContent = 'ERROR';
-    status.textContent = 'Could not start server: ' + (detail || 'Unknown error');
+    toggle.classList.remove('on');
+    document.getElementById('mcpStatus').textContent = 'Could not start server: ' + detail;
   } else {
     hostRunning = false;
     badge.textContent = 'OFFLINE';
-    if (state === 'stopped') status.textContent = 'Server stopped.';
-    else status.textContent = 'Relay disconnected: ' + (detail || 'Connection closed');
-    document.getElementById('mcpCredentials').classList.add('hidden');
+    toggle.classList.remove('on');
+    document.getElementById('mcpStatus').textContent = 'Server is stopped.';
+    document.getElementById('mcpAccessToken').value = 'Start server to generate token';
   }
 };
+window.onMcpActivity = message => {
+  const box = document.getElementById('mcpActivity');
+  if (box.textContent === 'No activity yet.') box.textContent = '';
+  const row = document.createElement('div');
+  row.className = 'activity-row';
+  row.textContent = new Date().toLocaleTimeString() + ' · ' + message;
+  box.prepend(row);
+};
+function refreshMcpActivity() {
+  try {
+    const rows = JSON.parse(PyGlass.getMcpActivity());
+    const box = document.getElementById('mcpActivity');
+    box.innerHTML = '';
+    if (!rows.length) box.textContent = 'No activity yet.';
+    rows.forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'activity-row';
+      row.textContent = item;
+      box.appendChild(row);
+    });
+  } catch (_) {}
+}
 function copyValue(id) {
   const input = document.getElementById(id);
+  const oldType = input.type;
   input.type = 'text';
   input.select();
-  try { document.execCommand('copy'); document.getElementById('mcpStatus').textContent = 'Copied to clipboard. Keep your token private.'; }
-  catch (_) { document.getElementById('mcpStatus').textContent = 'Select and copy the value manually.'; }
-  if (id === 'mcpAccessToken') input.type = 'password';
+  try {
+    document.execCommand('copy');
+    document.getElementById('mcpStatus').textContent = 'Copied. Keep your bearer token private.';
+  } catch (_) {
+    document.getElementById('mcpStatus').textContent = 'Select and copy the value manually.';
+  }
+  input.type = oldType;
 }
 function toggleToken() {
   const input = document.getElementById('mcpAccessToken');
