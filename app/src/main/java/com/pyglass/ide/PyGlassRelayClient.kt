@@ -89,10 +89,7 @@ class PyGlassRelayClient(
             "ping" -> JSONObject()
             "tools/list" -> JSONObject().put("tools", JSONArray()
                 .put(JSONObject().put("name", "pyglass_status")
-                    .put("description", "Get basic PyGlass app and Python runtime status.")
-                    .put("inputSchema", JSONObject().put("type", "object").put("properties", JSONObject())))
-                .put(JSONObject().put("name", "list_python_files")
-                    .put("description", "List Python file names saved in PyGlass app storage. Does not read file contents.")
+                    .put("description", "Get basic PyGlass app and embedded Python runtime status.")
                     .put("inputSchema", JSONObject().put("type", "object").put("properties", JSONObject()))))
             "tools/call" -> {
                 val params = request.optJSONObject("params") ?: JSONObject()
