@@ -97,6 +97,32 @@ class MainActivity : Activity() {
             }
         }
 
+
+        @JavascriptInterface
+        fun startMcpHost(relayUrl: String) {
+            worker.execute {
+                relayClient?.stop()
+                val client = PyGlassRelayClient(relayUrl) { state, endpoint, detail ->
+                    runOnUiThread {
+                        val safeState = JSONObject.quote(state)
+                        val safeEndpoint = JSONObject.quote(endpoint ?: "")
+                        val safeDetail = JSONObject.quote(detail ?: "")
+                        webView.evaluateJavascript("window.onMcpHostState($safeState, $safeEndpoint, $safeDetail);", null)
+                    }
+                }
+                relayClient = client
+                client.start()
+            }
+        }
+
+        @JavascriptInterface
+        fun stopMcpHost() {
+            worker.execute {
+                relayClient?.stop()
+                relayClient = null
+            }
+        }
+
         @JavascriptInterface
         fun saveFile(name: String, source: String): String {
             return try {
