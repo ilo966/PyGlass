@@ -88,3 +88,61 @@ function toggleFiles() {
   });
 }
 updateLines();
+
+let activeMcpEndpoint = "";
+let activeMcpTools = [];
+function toggleMcpForm() {
+  document.getElementById('mcpForm').classList.toggle('hidden');
+}
+function connectMcp() {
+  const name = document.getElementById('mcpName').value.trim();
+  const url = document.getElementById('mcpUrl').value.trim();
+  const token = document.getElementById('mcpToken').value;
+  if (!url) { document.getElementById('mcpStatus').textContent = 'Enter an MCP server URL first.'; return; }
+  document.getElementById('mcpStatus').textContent = 'Connecting and discovering tools…';
+  document.getElementById('mcpTools').innerHTML = '';
+  PyGlass.connectMcp(name, url, token);
+}
+window.onMcpConnected = (name, endpoint, toolsJson, error) => {
+  const status = document.getElementById('mcpStatus');
+  const list = document.getElementById('mcpTools');
+  list.innerHTML = '';
+  if (error) { status.textContent = 'Connection failed: ' + error; return; }
+  activeMcpEndpoint = endpoint;
+  try { activeMcpTools = JSON.parse(toolsJson); } catch (_) { activeMcpTools = []; }
+  status.textContent = 'Connected to ' + name + ' · ' + activeMcpTools.length + ' tools discovered';
+  activeMcpTools.forEach(tool => {
+    const row = document.createElement('div');
+    row.className = 'mcp-tool';
+    const info = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = tool.name || 'Unnamed tool';
+    const desc = document.createElement('small');
+    desc.textContent = tool.description || 'No description provided.';
+    info.append(title, desc);
+    const call = document.createElement('button');
+    call.className = 'tool-call';
+    call.textContent = 'Run';
+    call.onclick = () => runMcpTool(tool);
+    row.append(info, call);
+    list.appendChild(row);
+  });
+};
+function runMcpTool(tool) {
+  const schema = tool.inputSchema || {type:'object',properties:{}};
+  const example = JSON.stringify({}, null, 2);
+  const raw = prompt('Review the arguments for ' + tool.name + '. Only run tools you trust.\n\nInput schema: ' + JSON.stringify(schema), example);
+  if (raw === null) return;
+  try { JSON.parse(raw); } catch (_) { alert('Arguments must be valid JSON.'); return; }
+  if (!confirm('Allow this MCP tool to run?\n\n' + tool.name + '\n\n' + (tool.description || 'No description'))) return;
+  document.getElementById('mcpStatus').textContent = 'Running ' + tool.name + '…';
+  PyGlass.callMcpTool(activeMcpEndpoint, tool.name, raw);
+}
+window.onMcpToolResult = (result, error) => {
+  document.getElementById('mcpStatus').textContent = error ? 'Tool failed: ' + error : 'Tool completed.';
+  if (result) {
+    const out = document.getElementById('output');
+    out.textContent = 'MCP tool result\n' + result;
+    out.classList.remove('error');
+  }
+};
