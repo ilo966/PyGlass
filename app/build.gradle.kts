@@ -3,6 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("com.chaquo.python")
 }
+dependencies {
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+}
 android {
     namespace = "com.pyglass.ide"
     compileSdk = 36
