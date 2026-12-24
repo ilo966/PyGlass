@@ -145,8 +145,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun listFiles(): String {
             val names = filesDir.listFiles()?.filter { it.isFile && it.extension == "py" }?.map { it.name } ?: emptyList()
-            return JSONObject.quote(names.joinToString("
-"))
+            return JSONObject.quote(names.joinToString("\n"))
         }
 
         private fun sendResult(result: String, isError: Boolean) {
