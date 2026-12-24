@@ -32,7 +32,7 @@ export class PyGlassRelay {
     }
 
     if (url.pathname === "/mcp" && request.method === "POST") {
-      if (!this.phone) return Response.json({ error: "PyGlass phone is offline" }, { status: 503 });
+      const phone = this.ctx.getWebSockets()[0] || this.phone;\n      if (!phone) return Response.json({ error: "PyGlass phone is offline" }, { status: 503 });
       const body = await request.text();
       const id = crypto.randomUUID();
       const result = new Promise((resolve) => {
@@ -48,7 +48,7 @@ export class PyGlassRelay {
           }));
         });
       });
-      this.phone.send(JSON.stringify({ type: "mcp_request", id, body }));
+      phone.send(JSON.stringify({ type: "mcp_request", id, body }));
       return result;
     }
 
