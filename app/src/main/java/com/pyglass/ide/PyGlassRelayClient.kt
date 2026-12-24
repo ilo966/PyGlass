@@ -1,7 +1,7 @@
 package com.pyglass.ide
 
 import android.util.Base64
-import okhttp3.*
+import okhttp3.*\nimport okhttp3.MediaType.Companion.toMediaType\nimport okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.SecureRandom
@@ -39,7 +39,7 @@ class PyGlassRelayClient(
 
             val wsUrl = base.replaceFirst("https://", "wss://") + "/v1/connect/$sessionId"
             val request = Request.Builder().url(wsUrl).header("Authorization", "Bearer $token").build()
-            socket = http.newWebSocket(request, object : WebSocketListener() {
+            onState("connecting", null, null)\n            socket = http.newWebSocket(request, object : WebSocketListener() {
                 override fun onOpen(webSocket: WebSocket, response: Response) {
                     onState("connected", "$base/mcp/$sessionId", token)
                 }
