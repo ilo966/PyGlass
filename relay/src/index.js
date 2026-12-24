@@ -24,6 +24,15 @@ export class PyGlassRelay {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    if (url.pathname === "/mcp" && request.method === "DELETE") {
+      await this.ctx.storage.delete("tokenHash");
+      for (const ws of this.ctx.getWebSockets()) {
+        try { ws.close(1000, "Session revoked"); } catch {}
+      }
+      this.phone = null;
+      return new Response(null, { status: 204 });
+    }
+
     if (url.pathname === "/connect" && request.headers.get("Upgrade") === "websocket") {
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
