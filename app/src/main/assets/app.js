@@ -146,3 +146,71 @@ window.onMcpToolResult = (result, error) => {
     out.classList.remove('error');
   }
 };
+
+
+// Built-in demo MCP server. This is an in-app simulator for learning/testing;
+// it does not contact an external server or use the network.
+const demoMcpTools = [
+  { name: 'hello_world', description: 'Return a friendly greeting.', inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Name to greet' } } } },
+  { name: 'count_words', description: 'Count words and characters in a text.', inputSchema: { type: 'object', required: ['text'], properties: { text: { type: 'string' } } } },
+  { name: 'make_uppercase', description: 'Convert text to uppercase.', inputSchema: { type: 'object', required: ['text'], properties: { text: { type: 'string' } } } }
+];
+function startDemoMcp() {
+  activeMcpEndpoint = 'pyglass://demo';
+  activeMcpTools = demoMcpTools;
+  const list = document.getElementById('mcpTools');
+  list.innerHTML = '';
+  document.getElementById('mcpStatus').textContent = 'Demo server connected · 3 tools discovered (runs locally)';
+  activeMcpTools.forEach(tool => {
+    const row = document.createElement('div');
+    row.className = 'mcp-tool';
+    const info = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = tool.name;
+    const desc = document.createElement('small');
+    desc.textContent = tool.description;
+    info.append(title, desc);
+    const call = document.createElement('button');
+    call.className = 'tool-call';
+    call.textContent = 'Run';
+    call.onclick = () => runMcpTool(tool);
+    row.append(info, call);
+    list.appendChild(row);
+  });
+  document.getElementById('mcpForm').classList.add('hidden');
+}
+function executeDemoTool(name, args) {
+  if (name === 'hello_world') return { content: [{ type: 'text', text: 'Hello, ' + (args.name || 'PyGlass creator') + '! Welcome to the demo MCP server.' }] };
+  if (name === 'count_words') {
+    const textValue = String(args.text || '');
+    const words = textValue.trim() ? textValue.trim().split(/\\s+/).length : 0;
+    return { content: [{ type: 'text', text: JSON.stringify({ words, characters: textValue.length }) }] };
+  }
+  if (name === 'make_uppercase') return { content: [{ type: 'text', text: String(args.text || '').toUpperCase() }] };
+  throw new Error('Unknown demo tool: ' + name);
+}
+const realRunMcpTool = window.onMcpToolResult;
+window.onMcpToolResult = (result, error) => {
+  realRunMcpTool(result, error);
+};
+const originalRunMcpTool = runMcpTool;
+runMcpTool = function(tool) {
+  if (activeMcpEndpoint !== 'pyglass://demo') return originalRunMcpTool(tool);
+  const schema = tool.inputSchema || { type: 'object', properties: {} };
+  const raw = prompt('Demo tool: ' + tool.name + '\\n\\nInput schema: ' + JSON.stringify(schema), '{}');
+  if (raw === null) return;
+  let args;
+  try { args = JSON.parse(raw); } catch (_) { alert('Arguments must be valid JSON.'); return; }
+  if (!args || typeof args !== 'object' || Array.isArray(args)) { alert('Arguments must be a JSON object.'); return; }
+  if (!confirm('Run this local demo tool?\\n\\n' + tool.name)) return;
+  document.getElementById('mcpStatus').textContent = 'Running demo tool ' + tool.name + '…';
+  try {
+    const result = executeDemoTool(tool.name, args);
+    document.getElementById('mcpStatus').textContent = 'Demo tool completed locally.';
+    const out = document.getElementById('output');
+    out.textContent = 'Demo MCP result\\n' + JSON.stringify(result, null, 2);
+    out.classList.remove('error');
+  } catch (e) {
+    document.getElementById('mcpStatus').textContent = 'Demo tool failed: ' + e.message;
+  }
+};
