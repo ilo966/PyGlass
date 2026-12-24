@@ -1,0 +1,11 @@
+name = "pyglass-mcp-relay"
+main = "src/index.js"
+compatibility_date = "2026-12-24"
+
+[[durable_objects.bindings]]
+name = "PYGLASS_RELAY"
+class_name = "PyGlassRelay"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PyGlassRelay"]
