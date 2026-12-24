@@ -145,7 +145,8 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun listFiles(): String {
             val names = filesDir.listFiles()?.filter { it.isFile && it.extension == "py" }?.map { it.name } ?: emptyList()
-            return JSONObject.quote(names.joinToString("\n"))
+            return JSONObject.quote(names.joinToString("
+"))
         }
 
         private fun sendResult(result: String, isError: Boolean) {
@@ -157,7 +158,8 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        relayClient?.stop()\n        worker.shutdown()
+        relayClient?.stop()
+        worker.shutdown()
         webView.destroy()
         super.onDestroy()
     }
