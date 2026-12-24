@@ -17,6 +17,7 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private val worker = Executors.newSingleThreadExecutor()
     private val mcpClients = mutableMapOf<String, McpHttpClient>()
+    private var relayClient: PyGlassRelayClient? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -130,7 +131,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        worker.shutdown()
+        relayClient?.stop()\n        worker.shutdown()
         webView.destroy()
         super.onDestroy()
     }
