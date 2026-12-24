@@ -32,7 +32,37 @@ print("Ready to build something ✨")</textarea></div>
 <section class="right-column">
 <div class="terminal-card glass"><div class="panel-head"><div class="panel-title"><span class="terminal-icon">›_</span> OUTPUT</div><button class="text-btn" onclick="clearOutput()">Clear</button></div><div id="output" class="output"><div class="welcome-output">Your program output will appear here.<br><span>Press Run to execute your Python code.</span></div></div><div class="terminal-foot"><span><i class="status-dot"></i> Local Python runtime</span><span id="runStatus">Idle</span></div></div>
 <div class="quick-card glass"><div><span class="quick-icon">✦</span><strong>Made for making</strong></div><p>A calm, focused space for your next Python idea.</p></div>
-<div class="mcp-card glass"><div class="mcp-heading"><div><span class="mcp-symbol">⌘</span><strong>PYGLASS MCP SERVER</strong></div><span id="hostBadge" class="host-badge">OFFLINE</span></div><div class="host-form"><input id="relayUrl" placeholder="https://your-worker.workers.dev" aria-label="Cloudflare Worker URL"><button class="connect-btn" onclick="startMcpHost()">Start server</button><button class="text-btn" onclick="stopMcpHost()">Stop</button></div><div id="mcpStatus" class="mcp-status">Enter your deployed Cloudflare Worker URL to start hosting.</div><div id="mcpCredentials" class="mcp-credentials hidden"><label>AI connection URL</label><div class="credential-row"><input id="mcpEndpoint" readonly><button class="tool-call" onclick="copyValue('mcpEndpoint')">Copy</button></div><label>Access token (keep private)</label><div class="credential-row"><input id="mcpAccessToken" readonly type="password"><button class="tool-call" onclick="toggleToken()">Show</button><button class="tool-call" onclick="copyValue('mcpAccessToken')">Copy</button></div><small>Keep PyGlass open while an AI client is connected. Stop the server to revoke this session.</small></div></div>
+<div class="mcp-card glass">
+<div class="mcp-heading"><div><span class="mcp-symbol">⌘</span><strong>MCP SERVER</strong></div><span id="hostBadge" class="host-badge">OFFLINE</span></div>
+<nav class="mcp-tabs">
+<button class="mcp-tab active" onclick="showMcpTab('general',this)">General</button>
+<button class="mcp-tab" onclick="showMcpTab('permissions',this)">Permissions</button>
+<button class="mcp-tab" onclick="showMcpTab('connect',this)">Connect</button>
+<button class="mcp-tab" onclick="showMcpTab('activity',this)">Activity</button>
+</nav>
+<div class="mcp-tab-page" id="mcp-general">
+<h3>General</h3><div class="mcp-section-title">Server</div>
+<div class="mcp-setting"><div><strong>MCP Server</strong><small>Embedded in PyGlass on this device</small></div><button id="serverToggle" class="switch" onclick="toggleMcpServer()" aria-label="Toggle MCP server"></button></div>
+<div class="mcp-section-title">Transport</div><div class="mcp-info-row"><span>Protocol</span><strong>Streamable HTTP</strong></div>
+<div class="mcp-info-row"><span>Local port</span><strong>44755</strong></div>
+<div class="mcp-info-row"><span>Endpoint URL</span></div>
+<div class="credential-row"><input id="mcpEndpoint" readonly value="http://127.0.0.1:44755/mcp"><button class="tool-call" onclick="copyValue('mcpEndpoint')">Copy URL</button></div>
+<div class="mcp-section-title">Authentication</div>
+<div class="mcp-setting"><div><strong>Require Token</strong><small>Protect requests with a bearer token</small></div><button id="tokenToggle" class="switch on" onclick="toggleRequireToken()" aria-label="Require bearer token"></button></div>
+<label class="mcp-label">Bearer Token</label><div class="credential-row"><input id="mcpAccessToken" type="password" readonly value="Start server to generate token"><button class="tool-call" onclick="toggleToken()">Show</button></div>
+<div class="mcp-button-row"><button class="tool-call" onclick="copyValue('mcpAccessToken')">Copy Token</button><button class="tool-call" onclick="rotateMcpToken()">Rotate Token</button></div>
+<p class="mcp-hint">The local endpoint is reachable only from this device. Keep PyGlass open while clients use it.</p>
+</div>
+<div class="mcp-tab-page hidden" id="mcp-permissions"><h3>Permissions</h3><p class="mcp-hint">Choose which tools an AI client can discover and call.</p>
+<div class="mcp-setting"><div><strong>pyglass_status</strong><small>Read server and Python runtime status</small></div><button id="statusToolToggle" class="switch on" onclick="toggleStatusTool()" aria-label="Allow status tool"></button></div>
+<div class="mcp-hint">Python execution and file access are not exposed yet.</div></div>
+<div class="mcp-tab-page hidden" id="mcp-connect"><h3>Connect</h3><p class="mcp-hint">Use these settings in an MCP-compatible client running on this Android device.</p>
+<div class="mcp-info-row"><span>Transport</span><strong>Streamable HTTP</strong></div><div class="mcp-info-row"><span>Server URL</span></div>
+<div class="credential-row"><input id="connectEndpoint" readonly value="http://127.0.0.1:44755/mcp"><button class="tool-call" onclick="copyValue('connectEndpoint')">Copy</button></div>
+<div class="mcp-info-row"><span>Authentication</span><strong>Bearer token</strong></div><p class="mcp-hint">This address is loopback-only. Other devices and cloud-hosted AI services cannot reach it directly. A secure tunnel can be added as a separate feature later.</p></div>
+<div class="mcp-tab-page hidden" id="mcp-activity"><h3>Activity</h3><div id="mcpActivity" class="mcp-activity">No activity yet.</div><button class="tool-call" onclick="refreshMcpActivity()">Refresh</button></div>
+<div class="mcp-status" id="mcpStatus">Server is stopped.</div>
+</div>
 </section>
 </main>
 <div id="fileDrawer" class="drawer glass hidden"><div class="drawer-head"><strong>Python files</strong><button class="text-btn" onclick="toggleFiles()">Close</button></div><div id="fileList" class="file-list">Your saved files will appear here.</div></div>
