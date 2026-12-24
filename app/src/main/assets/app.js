@@ -189,10 +189,6 @@ function executeDemoTool(name, args) {
   if (name === 'make_uppercase') return { content: [{ type: 'text', text: String(args.text || '').toUpperCase() }] };
   throw new Error('Unknown demo tool: ' + name);
 }
-const realRunMcpTool = window.onMcpToolResult;
-window.onMcpToolResult = (result, error) => {
-  realRunMcpTool(result, error);
-};
 const originalRunMcpTool = runMcpTool;
 runMcpTool = function(tool) {
   if (activeMcpEndpoint !== 'pyglass://demo') return originalRunMcpTool(tool);
