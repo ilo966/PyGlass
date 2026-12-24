@@ -110,6 +110,17 @@ class PyGlassRelayClient(
 
     fun stop() {
         stopped = true
+        val activeToken = token
+        val activeSession = sessionId
+        val base = baseUrl.trim().trimEnd("/")
+        if (activeToken.isNotBlank() && activeSession.isNotBlank() && base.startsWith("https://")) {
+            val revoke = Request.Builder().url("$base/mcp/$activeSession")
+                .header("Authorization", "Bearer $activeToken").delete().build()
+            http.newCall(revoke).enqueue(object : Callback {
+                override fun onFailure(call: Call, e: java.io.IOException) {}
+                override fun onResponse(call: Call, response: Response) { response.close() }
+            })
+        }
         socket?.close(1000, "Stopped by user")
         socket = null
         token = ""
