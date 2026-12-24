@@ -89,124 +89,58 @@ function toggleFiles() {
 }
 updateLines();
 
-let activeMcpEndpoint = "";
-let activeMcpTools = [];
-function toggleMcpForm() {
-  document.getElementById('mcpForm').classList.toggle('hidden');
+let hostRunning = false;
+function startMcpHost() {
+  const url = document.getElementById('relayUrl').value.trim().replace(/\\/$/, '');
+  if (!url || !url.startsWith('https://')) {
+    document.getElementById('mcpStatus').textContent = 'Enter your HTTPS Cloudflare Worker URL first.';
+    return;
+  }
+  document.getElementById('mcpStatus').textContent = 'Registering secure session and connecting…';
+  document.getElementById('hostBadge').textContent = 'CONNECTING';
+  document.getElementById('mcpCredentials').classList.add('hidden');
+  PyGlass.startMcpHost(url);
 }
-function connectMcp() {
-  const name = document.getElementById('mcpName').value.trim();
-  const url = document.getElementById('mcpUrl').value.trim();
-  const token = document.getElementById('mcpToken').value;
-  if (!url) { document.getElementById('mcpStatus').textContent = 'Enter an MCP server URL first.'; return; }
-  document.getElementById('mcpStatus').textContent = 'Connecting and discovering tools…';
-  document.getElementById('mcpTools').innerHTML = '';
-  PyGlass.connectMcp(name, url, token);
+function stopMcpHost() {
+  PyGlass.stopMcpHost();
+  hostRunning = false;
+  document.getElementById('hostBadge').textContent = 'OFFLINE';
+  document.getElementById('mcpStatus').textContent = 'Server stopped. This session is no longer available.';
+  document.getElementById('mcpCredentials').classList.add('hidden');
 }
-window.onMcpConnected = (name, endpoint, toolsJson, error) => {
+window.onMcpHostState = (state, endpoint, detail) => {
+  const badge = document.getElementById('hostBadge');
   const status = document.getElementById('mcpStatus');
-  const list = document.getElementById('mcpTools');
-  list.innerHTML = '';
-  if (error) { status.textContent = 'Connection failed: ' + error; return; }
-  activeMcpEndpoint = endpoint;
-  try { activeMcpTools = JSON.parse(toolsJson); } catch (_) { activeMcpTools = []; }
-  status.textContent = 'Connected to ' + name + ' · ' + activeMcpTools.length + ' tools discovered';
-  activeMcpTools.forEach(tool => {
-    const row = document.createElement('div');
-    row.className = 'mcp-tool';
-    const info = document.createElement('div');
-    const title = document.createElement('strong');
-    title.textContent = tool.name || 'Unnamed tool';
-    const desc = document.createElement('small');
-    desc.textContent = tool.description || 'No description provided.';
-    info.append(title, desc);
-    const call = document.createElement('button');
-    call.className = 'tool-call';
-    call.textContent = 'Run';
-    call.onclick = () => runMcpTool(tool);
-    row.append(info, call);
-    list.appendChild(row);
-  });
-};
-function runMcpTool(tool) {
-  const schema = tool.inputSchema || {type:'object',properties:{}};
-  const example = JSON.stringify({}, null, 2);
-  const raw = prompt('Review the arguments for ' + tool.name + '. Only run tools you trust.\n\nInput schema: ' + JSON.stringify(schema), example);
-  if (raw === null) return;
-  try { JSON.parse(raw); } catch (_) { alert('Arguments must be valid JSON.'); return; }
-  if (!confirm('Allow this MCP tool to run?\n\n' + tool.name + '\n\n' + (tool.description || 'No description'))) return;
-  document.getElementById('mcpStatus').textContent = 'Running ' + tool.name + '…';
-  PyGlass.callMcpTool(activeMcpEndpoint, tool.name, raw);
-}
-window.onMcpToolResult = (result, error) => {
-  document.getElementById('mcpStatus').textContent = error ? 'Tool failed: ' + error : 'Tool completed.';
-  if (result) {
-    const out = document.getElementById('output');
-    out.textContent = 'MCP tool result\n' + result;
-    out.classList.remove('error');
+  if (state === 'connected') {
+    hostRunning = true;
+    badge.textContent = 'ONLINE';
+    status.textContent = 'PyGlass is hosting an MCP endpoint. Keep this app open.';
+    document.getElementById('mcpEndpoint').value = endpoint || '';
+    document.getElementById('mcpAccessToken').value = detail || '';
+    document.getElementById('mcpCredentials').classList.remove('hidden');
+  } else if (state === 'connecting') {
+    badge.textContent = 'CONNECTING';
+    status.textContent = 'Connecting to Cloudflare relay…';
+  } else if (state === 'error') {
+    badge.textContent = 'ERROR';
+    status.textContent = 'Could not start server: ' + (detail || 'Unknown error');
+  } else {
+    hostRunning = false;
+    badge.textContent = 'OFFLINE';
+    if (state === 'stopped') status.textContent = 'Server stopped.';
+    else status.textContent = 'Relay disconnected: ' + (detail || 'Connection closed');
+    document.getElementById('mcpCredentials').classList.add('hidden');
   }
 };
-
-
-// Built-in demo MCP server. This is an in-app simulator for learning/testing;
-// it does not contact an external server or use the network.
-const demoMcpTools = [
-  { name: 'hello_world', description: 'Return a friendly greeting.', inputSchema: { type: 'object', properties: { name: { type: 'string', description: 'Name to greet' } } } },
-  { name: 'count_words', description: 'Count words and characters in a text.', inputSchema: { type: 'object', required: ['text'], properties: { text: { type: 'string' } } } },
-  { name: 'make_uppercase', description: 'Convert text to uppercase.', inputSchema: { type: 'object', required: ['text'], properties: { text: { type: 'string' } } } }
-];
-function startDemoMcp() {
-  activeMcpEndpoint = 'pyglass://demo';
-  activeMcpTools = demoMcpTools;
-  const list = document.getElementById('mcpTools');
-  list.innerHTML = '';
-  document.getElementById('mcpStatus').textContent = 'Demo server connected · 3 tools discovered (runs locally)';
-  activeMcpTools.forEach(tool => {
-    const row = document.createElement('div');
-    row.className = 'mcp-tool';
-    const info = document.createElement('div');
-    const title = document.createElement('strong');
-    title.textContent = tool.name;
-    const desc = document.createElement('small');
-    desc.textContent = tool.description;
-    info.append(title, desc);
-    const call = document.createElement('button');
-    call.className = 'tool-call';
-    call.textContent = 'Run';
-    call.onclick = () => runMcpTool(tool);
-    row.append(info, call);
-    list.appendChild(row);
-  });
-  document.getElementById('mcpForm').classList.add('hidden');
+function copyValue(id) {
+  const input = document.getElementById(id);
+  input.type = 'text';
+  input.select();
+  try { document.execCommand('copy'); document.getElementById('mcpStatus').textContent = 'Copied to clipboard. Keep your token private.'; }
+  catch (_) { document.getElementById('mcpStatus').textContent = 'Select and copy the value manually.'; }
+  if (id === 'mcpAccessToken') input.type = 'password';
 }
-function executeDemoTool(name, args) {
-  if (name === 'hello_world') return { content: [{ type: 'text', text: 'Hello, ' + (args.name || 'PyGlass creator') + '! Welcome to the demo MCP server.' }] };
-  if (name === 'count_words') {
-    const textValue = String(args.text || '');
-    const words = textValue.trim() ? textValue.trim().split(/\\s+/).length : 0;
-    return { content: [{ type: 'text', text: JSON.stringify({ words, characters: textValue.length }) }] };
-  }
-  if (name === 'make_uppercase') return { content: [{ type: 'text', text: String(args.text || '').toUpperCase() }] };
-  throw new Error('Unknown demo tool: ' + name);
+function toggleToken() {
+  const input = document.getElementById('mcpAccessToken');
+  input.type = input.type === 'password' ? 'text' : 'password';
 }
-const originalRunMcpTool = runMcpTool;
-runMcpTool = function(tool) {
-  if (activeMcpEndpoint !== 'pyglass://demo') return originalRunMcpTool(tool);
-  const schema = tool.inputSchema || { type: 'object', properties: {} };
-  const raw = prompt('Demo tool: ' + tool.name + '\\n\\nInput schema: ' + JSON.stringify(schema), '{}');
-  if (raw === null) return;
-  let args;
-  try { args = JSON.parse(raw); } catch (_) { alert('Arguments must be valid JSON.'); return; }
-  if (!args || typeof args !== 'object' || Array.isArray(args)) { alert('Arguments must be a JSON object.'); return; }
-  if (!confirm('Run this local demo tool?\\n\\n' + tool.name)) return;
-  document.getElementById('mcpStatus').textContent = 'Running demo tool ' + tool.name + '…';
-  try {
-    const result = executeDemoTool(tool.name, args);
-    document.getElementById('mcpStatus').textContent = 'Demo tool completed locally.';
-    const out = document.getElementById('output');
-    out.textContent = 'Demo MCP result\\n' + JSON.stringify(result, null, 2);
-    out.classList.remove('error');
-  } catch (e) {
-    document.getElementById('mcpStatus').textContent = 'Demo tool failed: ' + e.message;
-  }
-};
