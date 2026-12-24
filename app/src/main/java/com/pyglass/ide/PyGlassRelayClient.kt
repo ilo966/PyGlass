@@ -53,7 +53,6 @@ class PyGlassRelayClient(
                     if (!stopped) onState("offline", null, reason)
                 }
             })
-            onState("connecting", null, null)
         } catch (e: Exception) {
             onState("error", null, e.message ?: "Could not start relay")
         }
@@ -96,13 +95,6 @@ class PyGlassRelayClient(
                 when (params.optString("name")) {
                     "pyglass_status" -> JSONObject().put("content", JSONArray().put(JSONObject()
                         .put("type", "text").put("text", "PyGlass is connected. Embedded Python runtime is available.")))
-                    "list_python_files" -> {
-                        val files = JSONArray()
-                        // Only names are exposed; file contents and Python execution remain local.
-                        // MainActivity supplies the file list through a safe app-private query.
-                        JSONObject().put("content", JSONArray().put(JSONObject().put("type", "text")
-                            .put("text", "File listing is available in the PyGlass app UI.")))
-                    }
                     else -> JSONObject().put("isError", true).put("content", JSONArray().put(JSONObject()
                         .put("type", "text").put("text", "Unknown tool.")))
                 }
