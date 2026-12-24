@@ -6,7 +6,7 @@ import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
-import android.webkit.WebViewClient
+import android.webkit.WebViewClient\nimport fi.iki.elonen.NanoHTTPD
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
 import org.json.JSONArray
@@ -17,7 +17,7 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private val worker = Executors.newSingleThreadExecutor()
     private val mcpClients = mutableMapOf<String, McpHttpClient>()
-    private var relayClient: PyGlassRelayClient? = null
+    private var mcpServer: PyGlassMcpServer? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,28 +99,64 @@ class MainActivity : Activity() {
 
 
         @JavascriptInterface
-        fun startMcpHost(relayUrl: String) {
+        fun startMcpServer() {
             worker.execute {
-                relayClient?.stop()
-                val client = PyGlassRelayClient(relayUrl) { state, endpoint, detail ->
+                try {
+                    mcpServer?.stop()
+                    val server = PyGlassMcpServer(44755) { event ->
+                        runOnUiThread {
+                            webView.evaluateJavascript("window.onMcpActivity(${JSONObject.quote(event)});", null)
+                        }
+                    }
+                    server.start(NanoHTTPD.SOCKET_READ_TIMEOUT, false)
+                    mcpServer = server
+                    val endpoint = JSONObject.quote(server.endpoint)
+                    val token = JSONObject.quote(server.token)
                     runOnUiThread {
-                        val safeState = JSONObject.quote(state)
-                        val safeEndpoint = JSONObject.quote(endpoint ?: "")
-                        val safeDetail = JSONObject.quote(detail ?: "")
-                        webView.evaluateJavascript("window.onMcpHostState($safeState, $safeEndpoint, $safeDetail);", null)
+                        webView.evaluateJavascript("window.onLocalMcpState('online', $endpoint, $token, null);", null)
+                    }
+                } catch (e: Exception) {
+                    val error = JSONObject.quote(e.message ?: "Could not start local MCP server")
+                    runOnUiThread {
+                        webView.evaluateJavascript("window.onLocalMcpState('error', '', '', $error);", null)
                     }
                 }
-                relayClient = client
-                client.start()
             }
         }
 
         @JavascriptInterface
-        fun stopMcpHost() {
+        fun stopMcpServer() {
             worker.execute {
-                relayClient?.stop()
-                relayClient = null
+                mcpServer?.stop()
+                mcpServer = null
+                runOnUiThread { webView.evaluateJavascript("window.onLocalMcpState('offline', '', '', null);", null) }
             }
+        }
+
+        @JavascriptInterface
+        fun rotateMcpToken() {
+            worker.execute {
+                val token = mcpServer?.rotateToken() ?: return@execute
+                val safe = JSONObject.quote(token)
+                runOnUiThread { webView.evaluateJavascript("window.onLocalMcpToken($safe);", null) }
+            }
+        }
+
+        @JavascriptInterface
+        fun setMcpRequireToken(enabled: Boolean) {
+            mcpServer?.requireToken = enabled
+        }
+
+        @JavascriptInterface
+        fun setMcpStatusTool(enabled: Boolean) {
+            mcpServer?.statusToolEnabled = enabled
+        }
+
+        @JavascriptInterface
+        fun getMcpActivity(): String {
+            val rows = JSONArray()
+            mcpServer?.recentActivity()?.forEach { rows.put(it) }
+            return rows.toString()
         }
 
         @JavascriptInterface
@@ -157,7 +193,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        relayClient?.stop()
+        mcpServer?.stop()
         worker.shutdown()
         webView.destroy()
         super.onDestroy()
